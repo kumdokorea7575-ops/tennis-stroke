@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>테니스 발리 수행평가 - 재평가(10차) 최고점수</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#123A52">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="테니스평가">
+<style>
+  :root{
+    --court:#123A52;
+    --court-line:#1D5876;
+    --clay:#B54B34;
+    --ball:#D7EE4E;
+    --ball-dim:#9DAE3C;
+    --ink:#F4F6F2;
+    --ink-dim:#B9C7CE;
+    --card:#164863;
+    --card-border:#2A6F8E;
+    --best:#3E8E4F;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;
+    background:var(--court);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:16px 16px 48px;}
+
+  .scoreboard{
+    background:#0C2938;
+    border:2px solid var(--court-line);
+    border-radius:14px;
+    padding:18px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+  }
+  .scoreboard h1{font-size:18px;font-weight:700;margin:0;letter-spacing:0.3px;}
+  .scoreboard .sub{color:var(--ink-dim);font-size:12px;margin-top:4px;}
+  .progress{
+    font-family:"Courier New",monospace;
+    font-size:28px;font-weight:700;color:var(--ball);
+    letter-spacing:1px;background:#08202C;padding:8px 16px;
+    border-radius:8px;border:1px solid var(--court-line);
+  }
+  .progress span{font-size:14px;color:var(--ink-dim);font-weight:400;}
+
+  .save-indicator{
+    font-size:11px;color:var(--ink-dim);opacity:0;transition:opacity 0.3s;
+    white-space:nowrap;
+  }
+  .save-indicator.show{opacity:1;color:var(--ball);}
+
+  .toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+  .toolbar button{
+    flex:1;min-width:120px;padding:14px 10px;border-radius:10px;
+    border:1px solid var(--card-border);background:var(--card);
+    color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;
+  }
+  .toolbar button:active{transform:scale(0.97);}
+  .toolbar button.danger{border-color:#8A3B2C;color:#F0B7A6;}
+  .toolbar button.primary{background:var(--clay);border-color:var(--clay);color:#fff;}
+  .toolbar button.ghost{background:transparent;}
+
+  .rubric{
+    background:#0C2938;border:1px solid var(--court-line);border-radius:12px;
+    padding:12px 16px;margin-bottom:16px;
+  }
+  .rubric-title{font-size:12px;color:var(--ink-dim);font-weight:700;margin-bottom:8px;}
+  .rubric-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
+  .rubric-cell{background:#123044;border:1px solid var(--court-line);border-radius:8px;padding:6px 4px;text-align:center;}
+  .rubric-cell .k{display:block;font-size:11px;color:var(--ink-dim);}
+  .rubric-cell .v{display:block;font-size:14px;font-weight:700;color:var(--ball);margin-top:2px;}
+
+  .row{
+    background:var(--card);border:1px solid var(--card-border);border-radius:14px;
+    padding:14px 16px;margin-bottom:14px;
+  }
+
+  .row-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+  .who{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
+  .who input.name-input{
+    flex:1;min-width:0;
+    background:#0C2938;border:1px solid var(--court-line);border-radius:8px;
+    color:var(--ink);font-size:17px;font-weight:700;padding:8px 10px;
+  }
+  .who input.name-input:focus{border-color:var(--ball);outline:none;}
+  .meta{font-size:12px;color:var(--ink-dim);white-space:nowrap;}
+  .del-btn{
+    background:transparent;border:1px solid #8A3B2C;color:#F0B7A6;
+    border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;
+  }
+
+  .best-score{
+    font-family:"Courier New",monospace;font-size:24px;font-weight:700;
+    color:var(--ball);text-align:right;min-width:90px;
+  }
+  .best-score .lbl{display:block;font-size:10px;color:var(--ink-dim);font-weight:400;}
+  .best-score.empty{color:var(--ink-dim);font-size:14px;}
+
+  .round-picker{
+    display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;
+  }
+  .round-picker label{font-size:12px;color:var(--ink-dim);font-weight:700;}
+  .round-tap-btn{
+    min-height:40px;border-radius:8px;border:1px solid var(--court-line);
+    background:#123044;color:var(--ink);font-size:15px;font-weight:700;padding:0 14px;cursor:pointer;
+  }
+  .round-tap-btn:active{transform:scale(0.95);background:var(--ball);color:#1A2400;}
+  .round-nav-btn{
+    min-width:40px;padding:0;font-size:18px;
+  }
+  .counter-tap-btn{
+    min-width:130px;text-align:center;
+  }
+  .counter-picker{margin-bottom:0;}
+  .counter-score{
+    font-size:24px;font-weight:800;color:var(--ball);
+    min-width:64px;text-align:right;
+    font-family:"Courier New",monospace;
+  }
+  .counter-score.empty{color:var(--ink-dim);font-size:15px;font-family:inherit;font-weight:700;}
+  .round-badge{
+    font-size:20px;font-weight:800;padding:8px 16px;border-radius:12px;background:#123044;
+    color:var(--ink-dim);border:1px solid var(--court-line);
+    font-family:"Courier New",monospace;
+  }
+  .round-badge.recorded{color:var(--ball);border-color:var(--ball-dim);background:#0C2938;}
+
+  .round-reset-btn{
+    font-size:11px;padding:6px 10px;border-radius:8px;
+    background:transparent;border:1px solid #8A3B2C;color:#F0B7A6;
+    font-weight:700;cursor:pointer;
+  }
+  .round-reset-btn:active{transform:scale(0.96);}
+
+  .touch-section{
+    background:#0C2938;border:1px solid var(--court-line);border-radius:10px;
+    padding:10px 12px;margin-bottom:8px;
+  }
+  .touch-section .t-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;
+  }
+  .touch-section .t-label{font-size:12px;color:var(--ink-dim);font-weight:700;margin-bottom:0;flex:1;min-width:0;}
+  .field-reset-btn{
+    font-size:10px;padding:5px 8px;border-radius:7px;
+    background:transparent;border:1px solid #8A3B2C;color:#F0B7A6;
+    font-weight:700;cursor:pointer;white-space:nowrap;
+  }
+  .field-reset-btn:active{transform:scale(0.94);}
+  .touch-grid{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;}
+  .touch-grid button{
+    aspect-ratio:1/1;min-height:34px;border-radius:8px;border:1px solid var(--court-line);
+    background:#123044;color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;padding:0;
+  }
+  .touch-grid button:active{transform:scale(0.92);}
+  .touch-grid button.selected{background:var(--ball);border-color:var(--ball);color:#1A2400;}
+
+  .history{margin-top:10px;}
+  .history-title{font-size:11px;color:var(--ink-dim);font-weight:700;margin-bottom:6px;}
+  .history-list{display:flex;flex-wrap:wrap;gap:6px;}
+  .history-chip{
+    font-size:12px;padding:6px 10px;border-radius:10px;background:#0C2938;
+    border:1px solid var(--court-line);color:var(--ink-dim);
+  }
+  .history-chip.best{background:rgba(62,142,79,0.25);border-color:var(--best);color:var(--ball);font-weight:700;}
+  .history-chip b{color:var(--ink);}
+
+  .add-row{
+    display:flex;justify-content:center;margin-top:6px;
+  }
+  .add-row button{
+    background:transparent;border:1px dashed var(--card-border);color:var(--ink-dim);
+    border-radius:10px;padding:12px;width:100%;font-size:14px;font-weight:700;cursor:pointer;
+  }
+  .add-row button:active{transform:scale(0.98);}
+
+  .footer-note{text-align:center;color:var(--ink-dim);font-size:12px;margin-top:18px;line-height:1.6;}
+
+  @media (max-width:480px){
+    .who .name-input{font-size:15px;}
+    .progress{font-size:22px;padding:6px 12px;}
+    .rubric-grid{grid-template-columns:repeat(3,1fr);}
+    .touch-grid{grid-template-columns:repeat(6,1fr);}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="scoreboard">
+    <div>
+      <h1>테니스 발리 수행평가 · 재평가(최대 10차) · 최고점수 반영</h1>
+      <div class="sub">개인·대인 운동 3학년 · 담당교사 김진범 · 인천영종고등학교</div>
+    </div>
+    <div class="progress"><span id="recordedCount">0</span>회 <span>기록됨</span></div>
+    <div class="save-indicator" id="saveIndicator">💾 자동 저장됨</div>
+  </div>
+
+  <div class="toolbar">
+    <button class="primary" id="exportBtn">CSV로 내보내기</button>
+    <button class="ghost" id="addStudentBtn">학생 추가</button>
+    <button class="danger" id="resetBtn">전체 초기화</button>
+  </div>
+
+  <div class="rubric">
+    <div class="rubric-title">배점 기준 (항목당 40점 만점, 포핸드+백핸드 합산 80점 만점)</div>
+    <div class="rubric-grid">
+      <div class="rubric-cell"><span class="k">6개 이상</span><span class="v">40점</span></div>
+      <div class="rubric-cell"><span class="k">5개</span><span class="v">35점</span></div>
+      <div class="rubric-cell"><span class="k">4개</span><span class="v">30점</span></div>
+      <div class="rubric-cell"><span class="k">3개</span><span class="v">25점</span></div>
+      <div class="rubric-cell"><span class="k">2개</span><span class="v">20점</span></div>
+      <div class="rubric-cell"><span class="k">1개 이하</span><span class="v">15점</span></div>
+    </div>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="add-row">
+    <button id="addStudentBtn2">+ 학생 추가</button>
+  </div>
+
+  <div class="footer-note">
+    이름을 눌러 직접 수정할 수 있습니다. 회차 드롭다운을 선택하면 바로 그 회차로 전환됩니다.<br>
+    포핸드·백핸드 성공 횟수를 숫자를 터치하면 바로 기록되고, 모든 입력은 <b>이 기기에 자동 저장</b>되어 새로고침하거나 앱을 다시 열어도 유지됩니다.<br>
+    여러 차례 재평가한 경우 <b>가장 높은 점수</b>가 자동으로 최종 평가점수로 반영됩니다. 다른 기기로 옮기려면 "CSV로 내보내기"를 이용하세요.
+  </div>
+
+</div>
+
+<script>
+let students = [{"seq": 1, "ban": 2, "num": 4, "name": "김연재"}, {"seq": 2, "ban": 2, "num": 13, "name": "박채림"}, {"seq": 3, "ban": 2, "num": 14, "name": "선윤서"}, {"seq": 4, "ban": 2, "num": 19, "name": "유다인"}, {"seq": 5, "ban": 2, "num": 21, "name": "이재윤"}, {"seq": 6, "ban": 2, "num": 28, "name": "김찬기"}, {"seq": 7, "ban": 2, "num": 29, "name": "허윤재"}, {"seq": 8, "ban": 5, "num": 2, "name": "김성현"}, {"seq": 9, "ban": 5, "num": 11, "name": "손태웅"}, {"seq": 10, "ban": 5, "num": 14, "name": "유민혁"}, {"seq": 11, "ban": 5, "num": 18, "name": "장서진"}, {"seq": 12, "ban": 5, "num": 24, "name": "함가온"}, {"seq": 13, "ban": 5, "num": 27, "name": "이유진"}, {"seq": 14, "ban": 6, "num": 4, "name": "고대현"}, {"seq": 15, "ban": 6, "num": 6, "name": "김재영"}, {"seq": 16, "ban": 6, "num": 13, "name": "박성은"}, {"seq": 17, "ban": 6, "num": 16, "name": "서준서"}, {"seq": 18, "ban": 6, "num": 25, "name": "조우성"}, {"seq": 19, "ban": 7, "num": 1, "name": "김경록"}, {"seq": 20, "ban": 7, "num": 2, "name": "김서윤"}, {"seq": 21, "ban": 7, "num": 4, "name": "김예림"}, {"seq": 22, "ban": 7, "num": 9, "name": "박익호"}, {"seq": 23, "ban": 7, "num": 14, "name": "서지승"}, {"seq": 24, "ban": 10, "num": 5, "name": "김시후"}, {"seq": 25, "ban": 10, "num": 6, "name": "김환"}, {"seq": 26, "ban": 10, "num": 10, "name": "박윤서"}, {"seq": 27, "ban": 10, "num": 11, "name": "박창환"}, {"seq": 28, "ban": 10, "num": 30, "name": "여재원"}];
+
+// records[seq][round] = {fh, bh}
+const records = {};
+// currentRound[seq] = which round is being edited right now
+const currentRound = {};
+
+let nextSeq = students.length + 1;
+
+const STORAGE_KEY = 'tennis_volley_retake_v1';
+
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      students: students,
+      records: records,
+      currentRound: currentRound,
+      nextSeq: nextSeq
+    }));
+    flashSaved();
+  }catch(e){
+    // storage unavailable (e.g. inside some preview frames) - fail silently
+  }
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const data = JSON.parse(raw);
+    if(data.students) students = data.students;
+    if(data.records) Object.assign(records, data.records);
+    if(data.currentRound) Object.assign(currentRound, data.currentRound);
+    if(data.nextSeq) nextSeq = data.nextSeq;
+  }catch(e){
+    // ignore corrupt/missing data
+  }
+}
+
+function flashSaved(){
+  const el = document.getElementById('saveIndicator');
+  if(!el) return;
+  el.classList.add('show');
+  clearTimeout(flashSaved._t);
+  flashSaved._t = setTimeout(function(){ el.classList.remove('show'); }, 900);
+}
+
+function pointFor(n){
+  if(n >= 6) return 40;
+  if(n === 5) return 35;
+  if(n === 4) return 30;
+  if(n === 3) return 25;
+  if(n === 2) return 20;
+  return 15;
+}
+
+function roundScore(rec){
+  if(!rec || rec.fh === undefined || rec.bh === undefined) return null;
+  return pointFor(rec.fh) + pointFor(rec.bh);
+}
+
+function bestScore(seq){
+  const rounds = records[seq];
+  if(!rounds) return null;
+  let best = null;
+  Object.keys(rounds).forEach(function(rk){
+    const s = roundScore(rounds[rk]);
+    if(s !== null && (best === null || s > best)) best = s;
+  });
+  return best;
+}
+
+function bestRound(seq){
+  const rounds = records[seq];
+  if(!rounds) return null;
+  let best = null, bestR = null;
+  Object.keys(rounds).forEach(function(rk){
+    const s = roundScore(rounds[rk]);
+    if(s !== null && (best === null || s > best)){ best = s; bestR = rk; }
+  });
+  return bestR;
+}
+
+function ensureCurrentRound(seq){
+  if(!currentRound[seq]){
+    const rounds = records[seq];
+    let firstEmpty = 1;
+    if(rounds){
+      while(rounds[firstEmpty] && rounds[firstEmpty].fh !== undefined && rounds[firstEmpty].bh !== undefined && firstEmpty < 10){
+        firstEmpty++;
+      }
+    }
+    currentRound[seq] = firstEmpty;
+  }
+  return currentRound[seq];
+}
+
+function setValue(seq, round, kind, val){
+  if(!records[seq]) records[seq] = {};
+  if(!records[seq][round]) records[seq][round] = {};
+  if(records[seq][round][kind] === val){
+    delete records[seq][round][kind];
+  } else {
+    records[seq][round][kind] = val;
+  }
+  // if this round is now fully recorded (both forehand & backhand set)
+  // and we're currently viewing that round, auto-advance to the next round
+  const rec = records[seq][round];
+  const complete = rec.fh !== undefined && rec.bh !== undefined;
+  if(complete && currentRound[seq] === round && round < 10){
+    currentRound[seq] = round + 1;
+  }
+  saveState();
+  render();
+}
+
+function setCount(seq, round, kind, val){
+  if(!records[seq]) records[seq] = {};
+  if(!records[seq][round]) records[seq][round] = {};
+  records[seq][round][kind] = val;
+  // round navigation is manual only (◂ / N차 / ▸) - no auto-advance on input
+  saveState();
+  render();
+}
+
+function makeCounterControl(seq, round, kind, current){
+  const wrap = document.createElement('div');
+  wrap.className = 'round-picker counter-picker';
+
+  function clampWrap(n){
+    if(n < 0) return 10;
+    if(n > 10) return 0;
+    return n;
+  }
+
+  const backBtn = document.createElement('button');
+  backBtn.className = 'round-tap-btn round-nav-btn';
+  backBtn.textContent = '◂';
+  backBtn.addEventListener('click', function(){
+    const base = current === undefined ? 0 : current;
+    setCount(seq, round, kind, clampWrap(base - 1));
+  });
+  wrap.appendChild(backBtn);
+
+  const tapBtn = document.createElement('button');
+  tapBtn.className = 'round-tap-btn counter-tap-btn';
+  tapBtn.textContent = current !== undefined ? (current + ' / 10') : '터치해서 입력';
+  tapBtn.addEventListener('click', function(){
+    const base = current === undefined ? -1 : current;
+    setCount(seq, round, kind, clampWrap(base + 1));
+  });
+  wrap.appendChild(tapBtn);
+
+  const fwdBtn = document.createElement('button');
+  fwdBtn.className = 'round-tap-btn round-nav-btn';
+  fwdBtn.textContent = '▸';
+  fwdBtn.addEventListener('click', function(){
+    const base = current === undefined ? -1 : current;
+    setCount(seq, round, kind, clampWrap(base + 1));
+  });
+  wrap.appendChild(fwdBtn);
+
+  return wrap;
+}
+
+function makeScoreBadge(current){
+  const el = document.createElement('span');
+  if(current !== undefined){
+    el.className = 'counter-score';
+    el.textContent = pointFor(current) + '점';
+  } else {
+    el.className = 'counter-score empty';
+    el.textContent = '-';
+  }
+  return el;
+}
+
+function render(){
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  let recordedCount = 0;
+
+  students.forEach(function(s){
+    const seq = s.seq;
+    Object.keys(records[seq] || {}).forEach(function(rk){
+      const rec = records[seq][rk];
+      if(rec && rec.fh !== undefined && rec.bh !== undefined) recordedCount++;
+    });
+
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    // top: editable name + meta + delete + best score
+    const top = document.createElement('div');
+    top.className = 'row-top';
+
+    const who = document.createElement('div');
+    who.className = 'who';
+    const nameInput = document.createElement('input');
+    nameInput.className = 'name-input';
+    nameInput.type = 'text';
+    nameInput.value = s.name;
+    nameInput.addEventListener('change', function(){
+      s.name = nameInput.value;
+      saveState();
+    });
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = (s.ban ? s.ban + '반 ' : '') + (s.num ? s.num + '번' : '');
+    who.appendChild(nameInput);
+    who.appendChild(meta);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'del-btn';
+    delBtn.textContent = '삭제';
+    delBtn.addEventListener('click', function(){
+      if(confirm(s.name + ' 학생을 목록에서 삭제할까요?')){
+        students = students.filter(function(x){ return x.seq !== seq; });
+        delete records[seq];
+        delete currentRound[seq];
+        saveState();
+        render();
+      }
+    });
+
+    const best = bestScore(seq);
+    const bestR = bestRound(seq);
+    const bestEl = document.createElement('div');
+    if(best !== null){
+      bestEl.className = 'best-score';
+      bestEl.innerHTML = '<span class="lbl">최고점 (' + bestR + '차)</span>' + best + '점';
+    } else {
+      bestEl.className = 'best-score empty';
+      bestEl.textContent = '기록 없음';
+    }
+
+    top.appendChild(who);
+    top.appendChild(delBtn);
+    top.appendChild(bestEl);
+
+    // round picker
+    const round = ensureCurrentRound(seq);
+    const picker = document.createElement('div');
+    picker.className = 'round-picker';
+    const label = document.createElement('label');
+    label.textContent = '회차 (터치하면 이동):';
+    picker.appendChild(label);
+
+    const curRoundRecorded = records[seq] && records[seq][round] && records[seq][round].fh !== undefined && records[seq][round].bh !== undefined;
+
+    const roundBackBtn = document.createElement('button');
+    roundBackBtn.className = 'round-tap-btn round-nav-btn';
+    roundBackBtn.textContent = '◂';
+    roundBackBtn.addEventListener('click', function(){
+      const prev = round > 1 ? round - 1 : 10;
+      currentRound[seq] = prev;
+      saveState();
+      render();
+    });
+    picker.appendChild(roundBackBtn);
+
+    const roundTapBtn = document.createElement('button');
+    roundTapBtn.className = 'round-tap-btn';
+    roundTapBtn.textContent = round + '차' + (curRoundRecorded ? ' ✓' : '');
+    roundTapBtn.addEventListener('click', function(){
+      const next = round < 10 ? round + 1 : 1;
+      currentRound[seq] = next;
+      saveState();
+      render();
+    });
+    picker.appendChild(roundTapBtn);
+
+    const roundFwdBtn = document.createElement('button');
+    roundFwdBtn.className = 'round-tap-btn round-nav-btn';
+    roundFwdBtn.textContent = '▸';
+    roundFwdBtn.addEventListener('click', function(){
+      const next = round < 10 ? round + 1 : 1;
+      currentRound[seq] = next;
+      saveState();
+      render();
+    });
+    picker.appendChild(roundFwdBtn);
+
+    const badge = document.createElement('span');
+    const curRec = records[seq] && records[seq][round];
+    const curScore = roundScore(curRec);
+    badge.className = 'round-badge' + (curScore !== null ? ' recorded' : '');
+    badge.textContent = curScore !== null ? (curScore + ' / 80점') : '미기록';
+    picker.appendChild(badge);
+
+    const roundResetBtn = document.createElement('button');
+    roundResetBtn.className = 'round-reset-btn';
+    roundResetBtn.textContent = s.name + ' ' + round + '차만 재시작';
+    roundResetBtn.addEventListener('click', function(){
+      if(records[seq] && records[seq][round]){
+        delete records[seq][round];
+      }
+      saveState();
+      render();
+    });
+    picker.appendChild(roundResetBtn);
+
+    // touch sections
+    const fhSection = document.createElement('div');
+    fhSection.className = 'touch-section';
+    const fhHead = document.createElement('div');
+    fhHead.className = 't-head';
+    const fhLabel = document.createElement('div');
+    fhLabel.className = 't-label';
+    fhLabel.textContent = round + '차 · 포핸드 발리 성공 횟수 (터치)';
+    const fhResetBtn = document.createElement('button');
+    fhResetBtn.className = 'field-reset-btn';
+    fhResetBtn.textContent = '포핸드만 초기화';
+    fhResetBtn.addEventListener('click', function(){
+      if(records[seq] && records[seq][round]){
+        delete records[seq][round].fh;
+      }
+      saveState();
+      render();
+    });
+    fhHead.appendChild(fhLabel);
+    fhHead.appendChild(makeScoreBadge(curRec ? curRec.fh : undefined));
+    fhHead.appendChild(fhResetBtn);
+    fhSection.appendChild(fhHead);
+    fhSection.appendChild(makeCounterControl(seq, round, 'fh', curRec ? curRec.fh : undefined));
+
+    const bhSection = document.createElement('div');
+    bhSection.className = 'touch-section';
+    const bhHead = document.createElement('div');
+    bhHead.className = 't-head';
+    const bhLabel = document.createElement('div');
+    bhLabel.className = 't-label';
+    bhLabel.textContent = round + '차 · 백핸드 발리 성공 횟수 (터치)';
+    const bhResetBtn = document.createElement('button');
+    bhResetBtn.className = 'field-reset-btn';
+    bhResetBtn.textContent = '백핸드만 초기화';
+    bhResetBtn.addEventListener('click', function(){
+      if(records[seq] && records[seq][round]){
+        delete records[seq][round].bh;
+      }
+      saveState();
+      render();
+    });
+    bhHead.appendChild(bhLabel);
+    bhHead.appendChild(makeScoreBadge(curRec ? curRec.bh : undefined));
+    bhHead.appendChild(bhResetBtn);
+    bhSection.appendChild(bhHead);
+    bhSection.appendChild(makeCounterControl(seq, round, 'bh', curRec ? curRec.bh : undefined));
+
+    // history chips
+    const history = document.createElement('div');
+    history.className = 'history';
+    const historyTitle = document.createElement('div');
+    historyTitle.className = 'history-title';
+    historyTitle.textContent = '전체 회차 기록';
+    history.appendChild(historyTitle);
+    const historyList = document.createElement('div');
+    historyList.className = 'history-list';
+    const rounds = records[seq] || {};
+    let hasAny = false;
+    Object.keys(rounds).sort(function(a,b){ return a-b; }).forEach(function(rk){
+      const rec = rounds[rk];
+      const sc = roundScore(rec);
+      if(sc === null) return;
+      hasAny = true;
+      const chip = document.createElement('span');
+      chip.className = 'history-chip' + (rk == bestR ? ' best' : '');
+      chip.innerHTML = rk + '차: <b>' + sc + '점</b>';
+      historyList.appendChild(chip);
+    });
+    if(!hasAny){
+      const chip = document.createElement('span');
+      chip.className = 'history-chip';
+      chip.textContent = '아직 기록된 회차가 없습니다';
+      historyList.appendChild(chip);
+    }
+    history.appendChild(historyList);
+
+    row.appendChild(top);
+    row.appendChild(picker);
+    row.appendChild(fhSection);
+    row.appendChild(bhSection);
+    row.appendChild(history);
+    list.appendChild(row);
+  });
+
+  document.getElementById('recordedCount').textContent = recordedCount;
+}
+
+function addStudent(){
+  const seq = nextSeq++;
+  students.push({seq: seq, ban: '', num: '', name: '새 학생'});
+  saveState();
+  render();
+}
+
+document.getElementById('addStudentBtn').addEventListener('click', addStudent);
+document.getElementById('addStudentBtn2').addEventListener('click', addStudent);
+
+document.getElementById('resetBtn').addEventListener('click', function(){
+  if(confirm('모든 학생의 모든 회차 기록을 초기화할까요? 되돌릴 수 없습니다.')){
+    Object.keys(records).forEach(function(k){ delete records[k]; });
+    Object.keys(currentRound).forEach(function(k){ delete currentRound[k]; });
+    saveState();
+    render();
+  }
+});
+
+document.getElementById('exportBtn').addEventListener('click', function(){
+  let csv = '\uFEFF연번,반,번호,성명,회차,포핸드성공,포핸드배점,백핸드성공,백핸드배점,회차점수,최고점여부\n';
+  students.forEach(function(s){
+    const seq = s.seq;
+    const rounds = records[seq] || {};
+    const bR = bestRound(seq);
+    const rkeys = Object.keys(rounds).sort(function(a,b){ return a-b; });
+    if(rkeys.length === 0){
+      csv += seq + ',' + s.ban + ',' + s.num + ',' + s.name + ',,,,,,,\n';
+      return;
+    }
+    rkeys.forEach(function(rk){
+      const rec = rounds[rk];
+      const sc = roundScore(rec);
+      if(sc === null) return;
+      const fhP = pointFor(rec.fh);
+      const bhP = pointFor(rec.bh);
+      const isBest = (rk == bR) ? 'Y' : '';
+      csv += seq + ',' + s.ban + ',' + s.num + ',' + s.name + ',' + rk + ',' +
+        rec.fh + ',' + fhP + ',' + rec.bh + ',' + bhP + ',' + sc + ',' + isBest + '\n';
+    });
+  });
+  csv += '\n연번,반,번호,성명,최종평가점수(최고점),최고회차\n';
+  students.forEach(function(s){
+    const b = bestScore(s.seq);
+    const bR = bestRound(s.seq);
+    csv += s.seq + ',' + s.ban + ',' + s.num + ',' + s.name + ',' + (b !== null ? b : '') + ',' + (bR !== null ? bR : '') + '\n';
+  });
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '테니스_발리_수행평가_재평가결과.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+loadState();
+render();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(err){
+      console.log('서비스워커 등록 실패(오프라인 캐싱만 영향, 앱 사용엔 문제없음):', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
